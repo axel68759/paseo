@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+@fork/CLAUDE.md
+
 Paseo monitors and controls local AI coding agents from mobile, web, desktop, and CLI.
 
 ## Guardrails
