@@ -1,0 +1,21 @@
+{
+  "id": "paseo-j3-glass",
+  "name": "Paseo · J3 Glass",
+  "appearance": "dark",
+  "colors": {
+    "background": "#33312E",
+    "foreground": "#F1EFEC",
+    "raised": "#211F1D",
+    "control": "#3E3B37",
+    "border": "#FFFFFF13",
+    "accent": "#68A9EE",
+    "mutedForeground": "#D0CCC6",
+    "ring": "#68A9EE",
+    "sidebar": "#181716",
+    "sidebarHover": "#262422",
+    "sidebarSelected": "#35322F",
+    "surface3": "#413E3B",
+    "surface4": "#47443F",
+    "foregroundExtraMuted": "#BDB9B4"
+  }
+}
