@@ -1,0 +1,83 @@
+name: Fork CI
+
+# CI of the personal fork. It runs the verification commands of fork/CLAUDE.md;
+# upstream workflows are disabled in the repository settings, not in the tree.
+on:
+  pull_request:
+    branches: [axel, "release/**"]
+  push:
+    branches: [axel]
+  workflow_dispatch:
+
+# A newer push to a PR cancels its superseded run. Other events get a group of
+# their own, so every commit that lands on axel keeps a complete result.
+concurrency:
+  group: fork-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The server build exceeds Node's default heap. Standard ubuntu-latest runners
+  # have 16 GB of RAM on public repositories, but only 8 GB on private ones.
+  NODE_OPTIONS: --max-old-space-size=8192
+  # Same install settings as upstream's ci.yml: the onnxruntime-node postinstall
+  # download is large enough to make npm ci flaky.
+  ONNXRUNTIME_NODE_INSTALL: skip
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Log runner capacity
+        run: |
+          nproc
+          free -h
+          df -h /
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      # Runs `npm ci`, with retries on registry failures.
+      - name: npm ci
+        id: install
+        run: node scripts/npm-retry.mjs ci
+
+      # Independent checks still run after another one fails, so a single run
+      # reports every problem. A failed step still fails the job.
+      - name: npm run format:check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+
+      - name: npm run lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+
+      - name: node --test scripts/ci-workflow.test.mjs
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test scripts/ci-workflow.test.mjs
+
+      - name: npm run build:server
+        id: build_server
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build:server
+
+      - name: npm run build:app-deps
+        id: build_app_deps
+        if: ${{ !cancelled() && steps.build_server.outcome == 'success' }}
+        run: npm run build:app-deps
+
+      - name: npm run typecheck
+        if: ${{ !cancelled() && steps.build_app_deps.outcome == 'success' }}
+        run: npm run typecheck
